@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ลบพื้นหลังรูปฟรี - ทำในเครื่อง ไม่อัปโหลด</title>
+<meta name="description" content="ลบพื้นหลังรูปภาพฟรี และทำรูปติดบัตร 1 นิ้ว 2 นิ้ว รูปวีซ่า พื้นฟ้า/ขาว พร้อมแผ่น 4x6 สำหรับปริ้น อัตโนมัติด้วย AI ในเบราว์เซอร์ รูปไม่ถูกอัปโหลด">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+<!--seo:head-->
+</head>
+<body>
+
+<header>
+  <h1 id="pageTitle">✂️ ลบพื้นหลังรูป อัตโนมัติ</h1>
+  <p id="pageLead">ฟรี ไม่ต้องสมัคร · ประมวลผลในเครื่องคุณ รูปไม่ถูกอัปโหลดไปไหน</p>
+</header>
+
+<main>
+  <div class="card">
+    <!-- Step 1: choose -->
+    <div id="drop" tabindex="0">
+      <div class="icon">🖼️</div>
+      <p><button class="btn" type="button" id="pickBtn">เลือกรูปภาพ</button></p>
+      <div>หรือลากรูปมาวาง / กด Ctrl+V เพื่อวางรูป</div>
+      <div class="hint">รองรับ JPG, PNG, WEBP</div>
+      <input type="file" id="file" accept="image/*" hidden>
+    </div>
+
+    <!-- Step 2: working -->
+    <div id="status">
+      <div class="spinner"></div>
+      <div class="bar"><div id="barFill"></div></div>
+      <div id="statusText">กำลังเตรียม...</div>
+    </div>
+
+    <!-- Step 3: result -->
+    <div id="result">
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-mode="cut">✂️ ลบพื้นหลัง</button>
+        <button class="tab" data-mode="id">🪪 รูปติดบัตร</button>
+      </div>
+
+      <div id="cutPanel">
+        <div class="compare checker" id="compare">
+          <div class="after-wrap" id="afterBg"></div>
+          <img id="afterImg" alt="ผลลัพธ์">
+          <div class="before-wrap" id="beforeWrap"><img id="beforeImg" alt="ต้นฉบับ"></div>
+          <span class="tag" style="left:10px">ก่อน</span>
+          <span class="tag" style="right:10px">หลัง</span>
+          <div class="handle" id="handle"></div>
+        </div>
+      </div>
+
+      <div id="idPanel" hidden>
+        <div class="id-layout">
+          <div class="id-preview">
+            <canvas id="idCanvas"></canvas>
+            <small>ลากรูปเพื่อเลื่อนตำแหน่ง</small>
+          </div>
+          <div class="id-controls">
+            <label>ขนาดรูป
+              <select id="idSize">
+                <optgroup label="รูปติดบัตร / สมัครงาน">
+                  <option value="2.5x3" data-key="1in">1 นิ้ว (2.5 × 3 ซม.)</option>
+                  <option value="3.5x4.5" data-key="1.5in">1.5 นิ้ว (3.5 × 4.5 ซม.)</option>
+                  <option value="4x5" data-key="2in">2 นิ้ว (4 × 5 ซม.)</option>
+                </optgroup>
+                <optgroup label="วีซ่า / พาสปอร์ต">
+                  <option value="3.5x4.5" data-key="schengen">เชงเก้น / อังกฤษ (3.5 × 4.5 ซม.)</option>
+                  <option value="5.08x5.08" data-key="us">อเมริกา (2 × 2 นิ้ว)</option>
+                  <option value="4.5x4.5" data-key="japan">ญี่ปุ่น (4.5 × 4.5 ซม.)</option>
+                  <option value="3.3x4.8" data-key="china">จีน (3.3 × 4.8 ซม.)</option>
+                </optgroup>
+                <option value="custom">กำหนดขนาดเอง...</option>
+              </select>
+            </label>
+            <div class="custom-size" id="customSize">
+              <input type="number" id="customW" value="3" min="1" max="10" step="0.1"> ×
+              <input type="number" id="customH" value="4" min="1" max="10" step="0.1"> ซม.
+            </div>
+            <label>ซูม
+              <input type="range" id="idZoom" min="40" max="250" value="100">
+            </label>
+            <label class="inline"><input type="checkbox" id="idGuide" checked> แสดงเส้นช่วยจัดหน้า (ไม่ติดไปในไฟล์)</label>
+            <div><button class="btn ghost" id="idAuto" type="button">↺ จัดตำแหน่งอัตโนมัติ</button></div>
+            <div>
+              <div style="margin-bottom:6px">แผ่นสำหรับปริ้น 4×6 นิ้ว (<b id="sheetCount">0</b> รูป)</div>
+              <canvas id="sheetCanvas"></canvas>
+            </div>
+            <p class="note">ขนาดที่ใช้อาจต่างกันตามหน่วยงาน ควรตรวจสอบข้อกำหนดก่อนยื่นเอกสาร · ไฟล์ความละเอียด 300 DPI สั่งปริ้นที่ร้านได้เลย</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="plan-badge" id="planBadge"></div>
+
+      <div class="toolbar">
+        <div class="swatches" id="swatches">
+          <span>พื้นหลัง:</span>
+          <button class="sw checker active" data-color="" title="โปร่งใส"></button>
+          <button class="sw" data-color="#ffffff" style="background:#fff" title="ขาว"></button>
+          <button class="sw" data-color="#000000" style="background:#000" title="ดำ"></button>
+          <button class="sw" data-color="#3b82f6" style="background:#3b82f6" title="ฟ้า (รูปติดบัตร)"></button>
+          <button class="sw" data-color="#ef4444" style="background:#ef4444" title="แดง"></button>
+          <label class="sw custom" title="เลือกสีเอง"><input type="color" id="customColor" value="#22c55e"></label>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" id="againBtn">รูปใหม่</button>
+          <button class="btn" id="downloadBtn">⬇ ดาวน์โหลด PNG</button>
+          <button class="btn ghost" id="idDownload" hidden>⬇ รูปเดี่ยว</button>
+          <button class="btn" id="sheetDownload" hidden>🖨 ดาวน์โหลดแผ่น 4×6</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="error"></div>
+  </div>
+
+  <div class="features">
+    <div><b>🔒 ปลอดภัย</b><small>AI ทำงานในเบราว์เซอร์ รูปของคุณไม่ออกจากเครื่อง</small></div>
+    <div><b>⚡ อัตโนมัติ</b><small>ไม่ต้องตัดเอง แค่เลือกรูป รอไม่กี่วินาที</small></div>
+    <div><b>🎨 เปลี่ยนสีพื้นได้</b><small>โปร่งใส ขาว ฟ้า หรือสีที่ชอบ</small></div>
+    <div><b>🪪 รูปติดบัตรเอง</b><small>1 นิ้ว, 2 นิ้ว, รูปวีซ่า พร้อมแผ่น 4×6 สั่งปริ้นได้เลย</small></div>
+  </div>
+  <p class="footnote">ครั้งแรกจะโหลดโมเดล AI (~40MB) ใช้เวลาสักครู่ ครั้งต่อไปจะเร็วขึ้น</p>
+
+  <!--seo:content-->
+</main>
+
+<footer>
+  <!--seo:links-->
+  <div>ลบพื้นหลังรูป · ทำงานด้วย AI ในเบราว์เซอร์</div>
+</footer>
+
+<dialog id="payModal">
+  <button class="pay-close" id="payClose" aria-label="ปิด">×</button>
+
+  <div class="pay-choose">
+    <h3>เลือกแบบดาวน์โหลด</h3>
+    <button class="plan" data-plan="free">
+      <span><b>ฟรี</b><small>ความละเอียดต่ำ · แผ่นปริ้นมีลายน้ำ</small></span>
+      <span class="price">0฿</span>
+    </button>
+    <button class="plan" data-plan="single">
+      <span><b>HD รูปนี้</b><small>ความละเอียดเต็ม 300 DPI · แผ่นปริ้นไม่มีลายน้ำ</small></span>
+      <span class="price" id="priceSingle">29฿</span>
+    </button>
+    <button class="plan best" data-plan="pass">
+      <span><b>บัตรผ่าน 30 วัน <em>คุ้มสุด</em></b><small>HD ไม่จำกัดจำนวนรูป เหมาะกับร้านค้าออนไลน์</small></span>
+      <span class="price" id="pricePass">149฿</span>
+    </button>
+    <p class="pay-note" id="payOffline" hidden>ระบบชำระเงินยังไม่พร้อมใช้งาน ดาวน์โหลดได้เฉพาะแบบฟรี</p>
+    <p class="pay-note">ชำระผ่าน PromptPay QR · ใช้ได้กับแอปธนาคารทุกธนาคาร</p>
+  </div>
+
+  <div class="pay-qr" hidden>
+    <h3>สแกนจ่ายด้วย PromptPay</h3>
+    <img id="payQr" alt="PromptPay QR">
+    <div id="payAmount"></div>
+    <div id="payState"></div>
+    <button class="btn ghost" id="payDev" hidden>🧪 จำลองการจ่ายเงิน (โหมดทดสอบ)</button>
+    <button class="btn ghost" id="payBack">← ย้อนกลับ</button>
+  </div>
+</dialog>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
